@@ -1,5 +1,6 @@
 const SECONDS = 25;
-const SQUARES = { 0: "⬛", 10: "🟨", 15: "🟧", 30: "🟩", 60: "🟦", 85: "🟪", 100: "💎" };
+const SQUARES = { 0: "⬛", 10: "⬜", 15: "🟥", 30: "🟩", 60: "🟦", 85: "🟪", 100: "🦄" }; // matches the pour colours
+const strength = (ml) => (ml >= 700 ? "Extrait de Parfum" : ml >= 560 ? "Parfum" : ml >= 430 ? "Eau de Parfum" : ml >= 300 ? "Eau de Toilette" : ml >= 150 ? "Eau de Cologne" : "Eau Fraîche");
 const $ = (id) => document.getElementById(id);
 const main = $("main");
 /** h("p.say", {…props}, …children): children go in as text, so catalogue names are never parsed as HTML. */
@@ -10,7 +11,28 @@ function h(tag, props, ...kids) {
   el.append(...kids.filter((k) => k != null));
   return el;
 }
-const show = (...kids) => { main.replaceChildren(...kids); scrollTo(0, 0); };
+function show(...kids) {
+  for (const k of kids) [...k.children].forEach((c, i) => c.style.setProperty("--i", i));
+  main.replaceChildren(...kids);
+  scrollTo(0, 0);
+}
+function drop(points) {
+  const d = h(`span.drop.t${points}`, { ariaHidden: "true" });
+  d.style.setProperty("--tier", Scene.COLORS[points] || "#6b5a55");
+  return d;
+}
+function countUp(el, to, text, ms, delay = 0) { // a timer sets the final value even if the tab is hidden
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = text(to); return; }
+  const t0 = performance.now() + delay;
+  const step = (t) => {
+    const k = Math.max(0, Math.min(1, (t - t0) / ms));
+    el.textContent = text(Math.round(to * k * k * (3 - 2 * k)));
+    if (k < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  el.textContent = text(0);
+  requestAnimationFrame(step);
+  setTimeout(() => (el.textContent = text(to)), ms + delay + 80);
+}
 
 // ---------- saved games ----------
 const KEY = "perfumle";
@@ -21,34 +43,31 @@ const save = (() => {
   return { days: mem.days, write() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {} } };
 })();
 
-function sink(ml, diving = true) {
-  Scene.sink(ml, diving);
-  $("tube-fill").style.height = `${ml / 7}%`;
-  $("tube-chip").style.top = `calc(${ml / 7}% - 16px)`;
-  $("tube-chip").textContent = `${ml} ml`;
-}
-
 // ---------- game ----------
 let E, game, tick;
+const labelFor = (n, ml) => ({ ml, name: n ? `No. ${n}` : "Practice batch", strength: strength(ml) });
 const total = (res) => res.reduce((s, r) => s + r.points, 0);
 
 function home() {
   clearInterval(tick);
   game = null;
-  sink(0, false);
   const n = E.dayNumber(), saved = save.days[n], done = saved?.res.length === 7;
+  Scene.stage("home");
+  Scene.setLevel(done ? total(saved.res) : saved?.res.length ? total(saved.res) : 60);
+  Scene.sealed(done ? labelFor(n, total(saved.res)) : null);
   show(h("div.home", {},
     h("h1", { textContent: "Perfumle" }),
-    h("p.tag", { textContent: "The daily cologne dive. Rarer answers sink deeper into the bottle." }),
+    h("p.tag", { textContent: "The daily cologne game. Rarer answers pour more into the bottle." }),
     h("div.panel", {},
       h("ul.rules", {},
         h("li", { textContent: "Seven prompts a day, the same for everyone." }),
         h("li", { textContent: `${SECONDS} seconds to name one thing. Typos are fine.` }),
-        h("li", { textContent: "Obvious answers float. Rare ones score up to 100." }),
-        h("li", { textContent: "Every point sinks you 1 ml. The bottle holds 700." })),
+        h("li", { textContent: "Obvious answers barely pour. Rare ones pour up to 100 ml." }),
+        h("li", { textContent: "Fill all 700 ml, then bottle your fragrance." })),
       h("div.row", {},
-        h("button.btn", { textContent: done ? `See dive #${n}` : saved ? `Resume dive #${n}` : `Begin descent #${n}`, onclick: () => (done ? results(n, saved.res, E.daily(n)) : startDaily(n)) }),
+        h("button.btn", { textContent: done ? `See bottle #${n}` : saved ? `Resume bottle #${n}` : `Start bottle #${n}`, onclick: () => (done ? results(n, saved.res, E.daily(n)) : startDaily(n)) }),
         h("button.btn.ghost", { textContent: "Practice", onclick: startPractice })),
+      h("ul.tiers", {}, ...[10, 15, 30, 60, 85, 100].map((t) => h("li", {}, drop(t), h("span", { textContent: TIERS[t] }), h("b", { textContent: t })))),
       h("p.fine", {}, "Fragrantica data via ", h("a", { href: "https://codeberg.org/decant/pages", textContent: "Decant" }),
         " (CC BY-NC-SA 4.0). A fan project inspired by Krillion, not affiliated with either."))));
 }
@@ -65,11 +84,13 @@ function startPractice() {
 
 function ask() {
   const i = game.res.length, p = E.load(game.prompts[i]);
-  // The clock is saved with the dive, so reloading the page can't buy more time.
+  // The clock is saved with the bottle, so reloading the page can't buy more time.
   if (!game.state.startedAt) game.state.startedAt = Date.now();
   if (game.n) save.write();
   const left = () => Math.max(0, SECONDS - (Date.now() - game.state.startedAt) / 1000);
-  sink(total(game.res));
+  Scene.stage("play");
+  Scene.sealed(null);
+  Scene.setLevel(total(game.res));
 
   const bar = h("i"), clock = h("span.clock"), say = h("p.say", { role: "status" });
   const input = h("input", { type: "text", placeholder: `Name a ${p.noun}`, ariaLabel: p.text, autocomplete: "off", autocapitalize: "words", spellcheck: false, enterKeyHint: "go", maxLength: 80 });
@@ -81,9 +102,10 @@ function ask() {
       const g = E.guess(p, input.value, used);
       if (g.ok) return reveal(p, g.answer);
       say.textContent = g.reason;
+      form.classList.remove("nope"); void form.offsetWidth; form.classList.add("nope");
       input.select();
     },
-  }, input, h("button.btn", { textContent: "Spray" }));
+  }, input, h("button.btn", { textContent: "Pour" }));
   show(h("section.panel", {},
     h("div.status", {}, h("span", { textContent: `Prompt ${i + 1} of 7` }), clock),
     h("div.timer", {}, bar),
@@ -91,10 +113,10 @@ function ask() {
     h("button.pass", { textContent: "Pass", onclick: () => reveal(p, null) })));
   input.focus({ preventScroll: true });
 
+  bar.animate([{ transform: `scaleX(${left() / SECONDS})` }, { transform: "scaleX(0)" }], { duration: left() * 1000, fill: "forwards" });
   const paint = () => {
     const s = left();
     clock.textContent = Math.ceil(s) + "s";
-    bar.style.transform = `scaleX(${s / SECONDS})`;
     clock.classList.toggle("low", s <= 5); bar.classList.toggle("low", s <= 5);
     if (!s) {
       const g = E.guess(p, input.value, used); // what's typed at the bell still counts
@@ -117,20 +139,31 @@ function reveal(p, answer) {
   game.res.push({ id: answer ? answer.id : null, label: answer ? answer.label : "", points });
   game.state.startedAt = 0;
   if (game.n) save.write();
-  sink(total(game.res));
+  Scene.pour(points, total(game.res));
   const last = game.res.length === 7, rare = points === 100;
-  const next = h("button.btn", { textContent: last ? "See results" : "Next prompt", onclick: () => (last ? results(game.n, game.res, game.prompts) : ask()) });
-  const banner = rare ? h("div.jackpot", { ariaHidden: "true", onanimationend: () => banner.remove() }, "UNICORN", h("small", { textContent: "100 ml" }), h("span", { textContent: answer.label })) : null;
-  if (rare) Scene.celebrate();
-  show(h(rare ? "section.panel.unicorn" : "section.panel", {},
+  const next = h("button.btn", { textContent: last ? "Bottle fragrance" : "Next prompt", onclick: () => (last ? bottleUp() : ask()) });
+  const banner = rare ? h("div.jackpot", { ariaHidden: "true", onanimationend: () => banner.remove() }, "Unicorn", h("span", { textContent: answer.label })) : null;
+  const ml = h("span"), verdict = h("div.verdict", {}, drop(points), h("b", { textContent: TIERS[points] }), ml);
+  verdict.style.setProperty("--tier", Scene.COLORS[points] || "#8d7b74");
+  countUp(ml, points, (v) => `${v} ml`, 750 + points * 19, 720);
+  show(h(rare ? "section.panel.late" : "section.panel", {},
     h("div.status", {}, h("span", { textContent: p.text })),
     h("h2", { textContent: answer ? answer.label : "No answer" }),
-    h("div.verdict", { role: "status" }, h("b", { textContent: TIERS[points] }), h("span", { textContent: `${points} ml` })),
+    verdict,
+    h("p.sr", { role: "status", textContent: `${TIERS[points]}, ${points} ml` }),
     h("div.compare", {},
       h("p", {}, "Most obvious: ", h("b", { textContent: obvious(p).label })),
       points < 100 ? h("p", {}, "Worth 100: ", h("b", { textContent: unicorn(p).label })) : h("p", { textContent: "One spritz in a million. It doesn't get rarer than that." })),
     h("div.row", {}, next)), ...(banner ? [banner] : []));
   next.focus({ preventScroll: true });
+}
+
+async function bottleUp() {
+  const { n, res, prompts } = game, skip = h("button.btn.ghost.skip", { textContent: "Skip", onclick: Scene.skip });
+  show(skip);
+  skip.focus({ preventScroll: true });
+  await Scene.bottle(labelFor(n, total(res)));
+  results(n, res, prompts);
 }
 
 function stats() {
@@ -144,9 +177,11 @@ function stats() {
 
 function results(n, res, prompts) {
   clearInterval(tick);
-  const score = total(res);
-  sink(score);
-  const share = `Perfumle ${n ? "#" + n : "practice"}\n${score}/700 ml\n${res.map((r) => SQUARES[r.points]).join("")}\n${location.origin + location.pathname}`;
+  const score = total(res), big = h("span");
+  Scene.stage("results");
+  Scene.sealed(labelFor(n, score));
+  countUp(big, score, String, 900, 250);
+  const share = `Perfumle ${n ? "#" + n : "practice"}\n${score}/700 ml, ${strength(score)}\n${res.map((r) => SQUARES[r.points]).join("")}\n${location.origin + location.pathname}`;
   const s = stats();
   const copy = h("button.btn", {
     textContent: "Copy result",
@@ -158,17 +193,17 @@ function results(n, res, prompts) {
   });
   const stat = (v, label) => h("div", {}, h("b", { textContent: v }), h("span", { textContent: label }));
   show(h("section.panel", {},
-    h("h2", { textContent: n ? `Dive #${n}` : "Practice dive" }),
-    h("p.final", {}, String(score), h("small", { textContent: " of 700 ml" })),
+    h("h2", { textContent: n ? `${strength(score)} No. ${n}` : `Practice ${strength(score)}` }),
+    h("p.final", {}, big, h("small", { textContent: " of 700 ml" })),
     h("div.row", {}, copy, h("button.btn.ghost", { textContent: n ? "Practice" : "Practice again", onclick: startPractice }), h("button.btn.ghost", { textContent: "Home", onclick: home })),
-    n ? h("div.stats", {}, stat(s.played, "dives"), stat(s.streak, "day streak"), stat(s.best, "best")) : null,
+    n ? h("div.stats", {}, stat(s.played, "bottles"), stat(s.streak, "day streak"), stat(s.best, "best")) : null,
     h("ol.log", {}, ...res.map((r, i) => {
       const p = E.load(prompts[i]);
-      return h(r.points === 100 ? "li.hit" : "li", {}, h("q", { textContent: p.text }),
-        h("b", { textContent: r.label || "No answer" }), h("em", { textContent: `${TIERS[r.points]} +${r.points}` }),
+      return h("li", {}, h("q", { textContent: p.text }), drop(r.points),
+        h("b", { textContent: r.label || "No answer" }), h("em", { textContent: `${TIERS[r.points]}, ${r.points} ml` }),
         r.points < 100 ? h("span.alt", { textContent: `Worth 100: ${unicorn(p).label}` }) : null);
     })),
-    n ? h("p.fine", { textContent: "A new dive opens at midnight your time." }) : null));
+    n ? h("p.fine", { textContent: "A new bottle opens at midnight your time." }) : null));
 }
 
 show(h("div.home", {}, h("h1", { textContent: "Perfumle" }), h("p.tag", { textContent: "Filling the bottle…", role: "status" })));

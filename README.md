@@ -1,6 +1,6 @@
 # Perfumle
 
-A daily cologne dive, inspired by [Krillion](https://krillion.io). Seven prompts a day, 25 seconds each. Name a fragrance, a note or a house: the rarer your answer, the deeper you sink into a 700 ml bottle, past citrus and lavender, down through vanilla and tobacco to the oud vault.
+A daily cologne game, inspired by [Krillion](https://krillion.io). Seven prompts a day, 25 seconds each. Name a fragrance, a note or a house: the rarer your answer, the more you pour into a 700 ml bottle. Each rarity pours in its own colour, and at the end you bottle your fragrance.
 
 | Tier | Points |
 |---|---|
@@ -33,7 +33,7 @@ Rebuild `data.json` from [Decant's `perfumes.db`](https://codeberg.org/decant/pa
 python3 tools/build_data.py perfumes.db
 ```
 
-Prompts are picked by day number from `data.json`, so rebuilding the prompt pool changes past and future dives.
+Prompts are picked by day number from `data.json`, so rebuilding the prompt pool changes past and future days.
 
 ## Data
 

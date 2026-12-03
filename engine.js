@@ -1,5 +1,5 @@
 // Game rules: prompts, answer matching and rarity scoring. No DOM in here, so tests/test.js can run it.
-const LAUNCH = [2026, 11, 3]; // 3 Dec 2026 is dive #1
+const LAUNCH = [2026, 11, 3]; // 3 Dec 2026 is bottle #1
 const SLOTS = ["designer", "note", "niche", "accord", "name", "vibe", "quiz"];
 const TIERS = {
   10: "Duty Free", 15: "FragTok Darling", 30: "Crowd Pleaser", 60: "Niche", 85: "Deep Cut", 100: "Unicorn", 0: "Evaporated",
@@ -265,7 +265,7 @@ function createEngine(data) {
   }
   const practice = () => shuffle(SLOTS.map((k) => pool[k][Math.floor(Math.random() * pool[k].length)]), Math.random);
 
-  // Counted in calendar days so clock changes never skip or repeat a dive.
+  // Counted in calendar days so clock changes never skip or repeat a day.
   const dayNumber = (d = new Date()) =>
     Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(...LAUNCH)) / 864e5) + 1;
 
