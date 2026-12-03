@@ -118,16 +118,18 @@ function reveal(p, answer) {
   game.state.startedAt = 0;
   if (game.n) save.write();
   sink(total(game.res));
-  const last = game.res.length === 7;
+  const last = game.res.length === 7, rare = points === 100;
   const next = h("button.btn", { textContent: last ? "See results" : "Next prompt", onclick: () => (last ? results(game.n, game.res, game.prompts) : ask()) });
-  show(h("section.panel", {},
+  const banner = rare ? h("div.jackpot", { ariaHidden: "true", onanimationend: () => banner.remove() }, "UNICORN", h("small", { textContent: "100 ml" }), h("span", { textContent: answer.label })) : null;
+  if (rare) Scene.celebrate();
+  show(h(rare ? "section.panel.unicorn" : "section.panel", {},
     h("div.status", {}, h("span", { textContent: p.text })),
     h("h2", { textContent: answer ? answer.label : "No answer" }),
     h("div.verdict", { role: "status" }, h("b", { textContent: TIERS[points] }), h("span", { textContent: `${points} ml` })),
     h("div.compare", {},
       h("p", {}, "Most obvious: ", h("b", { textContent: obvious(p).label })),
-      points < 100 ? h("p", {}, "Worth 100: ", h("b", { textContent: unicorn(p).label })) : h("p", { textContent: "It doesn't get rarer than that." })),
-    h("div.row", {}, next)));
+      points < 100 ? h("p", {}, "Worth 100: ", h("b", { textContent: unicorn(p).label })) : h("p", { textContent: "One spritz in a million. It doesn't get rarer than that." })),
+    h("div.row", {}, next)), ...(banner ? [banner] : []));
   next.focus({ preventScroll: true });
 }
 
@@ -162,7 +164,7 @@ function results(n, res, prompts) {
     n ? h("div.stats", {}, stat(s.played, "dives"), stat(s.streak, "day streak"), stat(s.best, "best")) : null,
     h("ol.log", {}, ...res.map((r, i) => {
       const p = E.load(prompts[i]);
-      return h("li", {}, h("q", { textContent: p.text }),
+      return h(r.points === 100 ? "li.hit" : "li", {}, h("q", { textContent: p.text }),
         h("b", { textContent: r.label || "No answer" }), h("em", { textContent: `${TIERS[r.points]} +${r.points}` }),
         r.points < 100 ? h("span.alt", { textContent: `Worth 100: ${unicorn(p).label}` }) : null);
     })),
