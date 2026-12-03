@@ -35,7 +35,7 @@ function countUp(el, to, text, ms, delay = 0) { // a timer sets the final value 
 }
 
 // ---------- saved games ----------
-const KEY = "perfumle";
+const KEY = "perfumle-2"; // raise the number to start everyone fresh; older saves stay put, unread
 const save = (() => {
   let mem;
   try { mem = JSON.parse(localStorage.getItem(KEY)); } catch {}
