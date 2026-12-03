@@ -206,6 +206,18 @@ function results(n, res, prompts) {
     n ? h("p.fine", { textContent: "A new bottle opens at midnight your time." }) : null));
 }
 
-show(h("div.home", {}, h("h1", { textContent: "Perfumle" }), h("p.tag", { textContent: "Filling the bottle…", role: "status" })));
-fetch("data.json").then((r) => { if (!r.ok) throw r; return r.json(); }).then((data) => { E = createEngine(data); home(); })
-  .catch(() => show(h("div.home", {}, h("h1", { textContent: "Perfumle" }), h("p.tag", { textContent: "The fragrance catalogue didn't load. Check your connection and reload." }))));
+const notice = (text) => show(h("div.home", {}, h("h1", { textContent: "Perfumle" }), h("p.tag", { textContent: text, role: "status" })));
+function start(data) {
+  try {
+    E = createEngine(data);
+    home();
+  } catch (err) { // most likely files from two different updates, so fetch a fresh page once
+    console.error(err);
+    if (new URLSearchParams(location.search).has("fresh")) notice("Perfumle couldn't start. Wait a few minutes, then reload the page.");
+    else location.replace("?fresh=" + Date.now());
+  }
+}
+notice("Filling the bottle…");
+fetch("data.json" + new URL(document.currentScript.src).search) // same version stamp as this file
+  .then((r) => { if (!r.ok) throw r; return r.json(); })
+  .then(start, () => notice("The fragrance catalogue didn't load. Check your connection and reload."));

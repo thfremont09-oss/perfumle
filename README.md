@@ -33,6 +33,12 @@ Rebuild `data.json` from [Decant's `perfumes.db`](https://codeberg.org/decant/pa
 python3 tools/build_data.py perfumes.db
 ```
 
+Before committing any change to the site, stamp it so browsers don't mix old and new files:
+
+```bash
+python3 tools/stamp.py
+```
+
 Prompts are picked by day number from `data.json`, so rebuilding the prompt pool changes past and future days.
 
 ## Data
