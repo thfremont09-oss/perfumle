@@ -2,7 +2,7 @@
 const LAUNCH = [2026, 11, 3]; // 3 Dec 2026 is bottle #1
 const SLOTS = ["designer", "note", "niche", "accord", "name", "vibe", "quiz"];
 const TIERS = {
-  10: "Duty Free", 15: "FragTok Darling", 30: "Crowd Pleaser", 60: "Niche", 85: "Deep Cut", 100: "Unicorn", 0: "Evaporated",
+  10: "Dupe", 15: "Arabian", 30: "Designer", 60: "Niche", 85: "Ultra Niche", 100: "Bespoke", 0: "Evaporated",
 };
 const BRAND_ALIASES = {
   "Giorgio Armani": ["emporio armani", "armani"],

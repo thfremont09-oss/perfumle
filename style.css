@@ -28,7 +28,7 @@ h1 { font: 400 clamp(3.5rem, 7.4vw, 6rem)/1 var(--title); letter-spacing: -.02em
 .tiers { display: grid; grid-template-columns: 1fr 1fr; gap: .375rem 1.5rem; margin: 1.25rem 0 0; padding: 1.25rem 0 0; border-top: 1px solid #ffffff1f; list-style: none; font-size: .9375rem; }
 .tiers li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .625rem; } .tiers b { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--muted); }
 .drop { width: 13px; height: 13px; border-radius: 2px 50% 50% 50%; rotate: 45deg; background: var(--tier); }
-.drop.t100 { background: conic-gradient(#f2708c, #f7d84a, #6fd08a, #5fa8f5, #b07cf0, #f2708c); }
+.drop.t100 { background: linear-gradient(135deg, #fff4c2, #f2bd3f 45%, #a9770f); box-shadow: 0 0 8px #f2bd3f99; }
 .fine { margin-top: 1.25rem; font-size: .875rem; color: var(--muted); } .fine a { color: inherit; text-underline-offset: 3px; }
 
 .status { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -60,7 +60,8 @@ form.nope { animation: nope .4s; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .skip { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50%; }
 
-.jackpot { position: fixed; z-index: 2; inset: 0; display: grid; place-content: center; justify-items: center; gap: .5rem; text-align: center; pointer-events: none; font: 400 min(17vw, 148px)/1 var(--title); letter-spacing: -.02em; color: #fff; text-shadow: 0 6px 50px #1b0f10, 0 2px 14px #1b0f10cc; animation: jackpot 2.6s both; }
+.jackpot { position: fixed; z-index: 2; inset: 0; display: grid; place-content: center; justify-items: center; gap: .5rem; text-align: center; pointer-events: none; font: 400 min(17vw, 148px)/1 var(--title); letter-spacing: -.02em; color: #ffe7a3; text-shadow: 0 6px 50px #1b0f10, 0 2px 14px #1b0f10cc; animation: jackpot 2.6s both; }
+.jackpot small { margin-top: -.25rem; font: 600 clamp(.8125rem, 1.6vw, 1rem)/1 var(--body); letter-spacing: .32em; text-transform: uppercase; color: #ffd98a; text-shadow: 0 2px 10px #1b0f10; }
 .jackpot span { max-width: 88vw; padding: .375rem 1.125rem; border-radius: 99px; background: var(--ink); font: 500 clamp(1rem, 2.4vw, 1.375rem)/1.35 var(--body); letter-spacing: 0; text-shadow: none; }
 
 /* Panels rise in, their contents a beat behind each other */

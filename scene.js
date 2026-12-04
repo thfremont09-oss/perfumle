@@ -17,7 +17,8 @@ const Scene = (() => {
     const u = (t - 0.9) / 0.1; return 1 - 0.025 * (1 - u * u);
   };
   const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
-  const tierColor = (pts, t = 0, seed = 0) => (pts === 100 ? `hsl(${(t * 200 + seed * 360) % 360} 95% 68%)` : COLORS[pts]);
+  const shimmer = (k) => 63 + 13 * Math.sin(k); // liquid gold catches the light
+  const tierColor = (pts, t = 0, seed = 0) => (pts === 100 ? `hsl(43 95% ${shimmer(t * 4 + seed * 9)}%)` : COLORS[pts]);
   const yFor = (ml) => FLOOR - DEPTH * (ml / FULL);
 
   let W = 0, H = 0, small = false, stage = "home", now = 0, last = 0;
@@ -70,7 +71,7 @@ const Scene = (() => {
     }
     return blobs.get(color);
   }
-  const hueStep = (pts, seed) => (pts === 100 ? `hsl(${Math.floor(((now * 200 + seed * 120) % 360) / 15) * 15} 95% 66%)` : COLORS[pts]);
+  const hueStep = (pts, seed) => (pts === 100 ? `hsl(43 95% ${Math.round(shimmer(now * 4 + seed * 9) / 4) * 4}%)` : COLORS[pts]);
 
   // ---------- pours ----------
   let pour = null, tint = { pts: 0, a: 0, from: 0 }, party = 0;
@@ -80,7 +81,7 @@ const Scene = (() => {
     if (!pts) { for (let i = 0; i < 26; i++) mist.push({ x: rnd(-14, 14), y: MOUTH + 12, vx: rnd(-10, 10), vy: rnd(-60, -22), r: rnd(10, 20), life: 0, max: rnd(1, 2), c: "#cfc4b8" }); return; }
     const t0 = performance.now() / 1000;
     pour = { pts, t0, flow: 0.5, len: 0.75 + pts * 0.019, from: level, to: totalAfter };
-    if (pts === 100) { party = t0; for (let i = 0; i < 150; i++) { const a = rnd(0, 6.283), v = rnd(120, 620); confetti.push({ x: 0, y: MOUTH, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 260, w: rnd(5, 11), h: rnd(3, 7), a: rnd(0, 6), va: rnd(-9, 9), c: `hsl(${rnd(0, 360)} 90% 68%)`, life: 0 }); } }
+    if (pts === 100) { party = t0; for (let i = 0; i < 150; i++) { const a = rnd(0, 6.283), v = rnd(120, 620); confetti.push({ x: 0, y: MOUTH, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 260, w: rnd(5, 11), h: rnd(3, 7), a: rnd(0, 6), va: rnd(-9, 9), c: ["#ffd24d", "#fff1b8", "#e6a817", "#ffe58a", "#c98f2c"][i % 5], life: 0 }); } }
   }
   function flowPour(dt) {
     if (!pour) return;
@@ -92,6 +93,7 @@ const Scene = (() => {
       const y = yFor(level);
       if (Math.random() < dt * 70) plumes.push({ x: rnd(-9, 9), y: y + 4, vx: rnd(-34, 34), vy: rnd(40, 130), r: rnd(9, 17), life: 0, max: rnd(1.5, 2.7), c: hueStep(pour.pts, Math.random()) });
       if (Math.random() < dt * 34) drops.push({ x: rnd(-4, 4), y: y - 3, vx: rnd(-85, 85), vy: rnd(-150, -50), r: rnd(1.4, 3.2), c: hueStep(pour.pts, Math.random()) });
+      if (pour.pts === 100 && Math.random() < dt * 40) sparks.push({ x: rnd(-80, 80), y: y - rnd(-30, 60), vx: 0, vy: rnd(-24, -6), life: 0, max: rnd(0.5, 1.1), r: rnd(1, 2.6) });
       if (Math.random() < dt * 26) fizz.push({ x: rnd(-30, 30), y: y + rnd(14, 60), r: rnd(1, 3), v: rnd(22, 50), w: rnd(0, 6) });
     }
     pour.streaming = streaming;
@@ -157,7 +159,7 @@ const Scene = (() => {
     if (!party || t > 4) return;
     cx.save(); cx.translate(0, -170); cx.globalCompositeOperation = "lighter";
     cx.globalAlpha = 0.2 * Math.min(1, t * 3) * (1 - span(t, 2.2, 4));
-    for (let i = 0; i < 14; i++) { cx.rotate(6.283 / 14); cx.fillStyle = `hsl(${i * 26 + t * 60} 90% 70%)`; cx.save(); cx.rotate(t * 0.35); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-90, -1200); cx.lineTo(90, -1200); cx.fill(); cx.restore(); }
+    for (let i = 0; i < 14; i++) { cx.rotate(6.283 / 14); cx.fillStyle = `hsl(${40 + (i % 3) * 5} 95% ${68 + (i % 2) * 12}%)`; cx.save(); cx.rotate(t * 0.35); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-90, -1200); cx.lineTo(90, -1200); cx.fill(); cx.restore(); }
     cx.restore();
   }
   function liquid(dt) {
@@ -171,8 +173,8 @@ const Scene = (() => {
       cx.fillStyle = g; cx.fillRect(-HALF, y - 40, HALF * 2, 340);
       if (tint.a > 0.003) { // fresh pour sits on top, then blends away
         const c = tierColor(tint.pts, now), depth = Math.max(46, (level - tint.from) * (DEPTH / FULL) + 46), t = cx.createLinearGradient(0, y - 12, 0, y + depth);
-        if (tint.pts === 100) [0, 0.25, 0.5, 0.75].forEach((s) => t.addColorStop(s, `hsla(${(now * 160 + s * 360) % 360}, 95%, 66%, ${1 - s})`)); else t.addColorStop(0, c);
-        t.addColorStop(1, tint.pts === 100 ? "hsla(0, 95%, 66%, 0)" : c + "00");
+        if (tint.pts === 100) [0, 0.25, 0.5, 0.75].forEach((s) => t.addColorStop(s, `hsla(43, 95%, ${shimmer(now * 3 + s * 9)}%, ${1 - s})`)); else t.addColorStop(0, c);
+        t.addColorStop(1, tint.pts === 100 ? "hsla(43, 95%, 66%, 0)" : c + "00");
         cx.globalAlpha = tint.a; cx.fillStyle = t; cx.fillRect(-HALF, y - 40, HALF * 2, 340); cx.globalAlpha = 1;
       }
       for (const p of plumes) { const k = p.life / p.max, r = p.r * (1 + k * 2.6); cx.globalAlpha = 0.62 * (1 - k) * Math.min(1, p.life * 9); cx.drawImage(blob(p.c), p.x - r, p.y - r, r * 2, r * 2); }
@@ -199,7 +201,7 @@ const Scene = (() => {
     const head = Math.min(bottom + 4, fall(t)), tail = t > pour.len ? fall(t - pour.len) : top;
     if (tail >= bottom) return;
     const g = cx.createLinearGradient(0, top, 0, bottom);
-    if (pour.pts === 100) for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${(((i * 60 - now * 420) % 360) + 360) % 360} 95% 68%)`); else { g.addColorStop(0, COLORS[pour.pts]); g.addColorStop(1, COLORS[pour.pts]); }
+    if (pour.pts === 100) for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(43 95% ${shimmer(i * 1.4 - now * 9) + 4}%)`); else { g.addColorStop(0, COLORS[pour.pts]); g.addColorStop(1, COLORS[pour.pts]); }
     const w = (y) => (3.1 + pour.pts / 55) * (1 - 0.35 * span(y, top, top + 160)) * Math.min(1, t * 6) + Math.sin(y / 13 - now * 26) * 0.45;
     cx.save(); cx.shadowColor = tierColor(pour.pts, now); cx.shadowBlur = 16;
     cx.beginPath();
@@ -219,7 +221,7 @@ const Scene = (() => {
     cx.save(); cx.clip();
     const left = 1 - span(t, pour.flow, end), len = 84 * left, y = mix(114 - len, 0, tip);
     const g = cx.createLinearGradient(0, 0, 0, 114);
-    if (pour.pts === 100) for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${(i * 60 + now * 240) % 360} 95% 68%)`); else { g.addColorStop(0, COLORS[pour.pts]); g.addColorStop(1, COLORS[pour.pts]); }
+    if (pour.pts === 100) for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(43 95% ${shimmer(i * 1.4 + now * 5)}%)`); else { g.addColorStop(0, COLORS[pour.pts]); g.addColorStop(1, COLORS[pour.pts]); }
     cx.fillStyle = g; cx.fillRect(-15, y, 30, len); cx.restore();
     cx.strokeStyle = "#ffffffaa"; cx.lineWidth = 1.6; rr(-15, -2, 30, 116, [5, 5, 15, 15]); cx.stroke();
     cx.fillStyle = "#ffffff77"; rr(-10, 10, 4, 82, 2); cx.fill();
@@ -302,40 +304,29 @@ const Scene = (() => {
     cx.textAlign = "center"; cx.font = "400 30px Gloock, serif"; cx.fillText(`${n} ml`, 0, 40);
   }
 
-  // ---------- unicorn: a tiny drawing, upscaled three times until its edges are smooth ----------
-  const PAL = { k: "#3a2030", w: "#fffaf0", a: "#f0a63a", A: "#ffd27a", V: "#b49aea", R: "#f27d9c" };
-  let uni = ["...............a....", "..............aA....", ".............kAk....", "...........kkwwk....", "..........kVwwwwk...", ".........kVRwwkwwk..", ".........kRVwwwwwwk.", ".........kVRwwkkkk..", ".VkkkkkkkkRVwwk.....", "VRkwwwwwwwwwwwk.....", "RVkwwwwwwwwwwwk.....", "VRkwwwwwwwwwwk......", "R.kwwkkkkkwwk.......", "..kwk....kwwk.......", "..kwk....kwk........", "..kkk....kkk........"];
-  for (let n = 0; n < 3; n++) {
-    const src = uni, at = (x, y) => src[y]?.[x] ?? ".", next = [];
-    src.forEach((row, y) => {
-      let top = "", low = "";
-      for (let x = 0; x < row.length; x++) {
-        const p = row[x], u = at(x, y - 1), r = at(x + 1, y), l = at(x - 1, y), d = at(x, y + 1);
-        top += (l === u && l !== d && u !== r ? u : p) + (u === r && u !== l && r !== d ? r : p);
-        low += (d === l && d !== r && l !== u ? l : p) + (r === d && r !== u && d !== l ? d : p);
-      }
-      next.push(top, low);
-    });
-    uni = next;
-  }
-  const unicorn = document.createElement("canvas");
-  unicorn.width = uni[0].length; unicorn.height = uni.length;
-  { const g = unicorn.getContext("2d"); uni.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) { g.fillStyle = PAL[ch]; g.fillRect(x, y, 1, 1); } })); }
-  function gallop() {
+  // ---------- Bespoke: a small golden flacon sails past, spraying shimmer ----------
+  let trail = [];
+  function flyby(dt) {
     const t = now - party;
-    if (!party || t > 3.4) return;
-    const size = small ? 92 : 150, hop = (k) => Math.abs(Math.sin(k * 6.5)) * size * 0.16, x = mix(-size * 1.4, W + size * 2.6, t / 3.4), y = small ? H * 0.04 : H * 0.07;
-    cx.save(); cx.lineCap = cx.lineJoin = "round"; cx.lineWidth = size * 0.055;
-    ["#f2708c", "#f5a23c", "#f7d84a", "#6fd08a", "#5fa8f5", "#b07cf0"].forEach((c, i) => {
-      const g = cx.createLinearGradient(x - size * 2.6, 0, x, 0);
-      g.addColorStop(0, c + "00"); g.addColorStop(1, c);
-      cx.strokeStyle = g; cx.beginPath();
-      for (let k = 0; k <= 40; k++) cx.lineTo(x - size * 2.6 * (1 - k / 40) + size * 0.1, y + size * (0.44 + i * 0.052) - hop(t - (1 - k / 40) * 0.55));
-      cx.stroke();
-    });
-    cx.imageSmoothingQuality = "high";
-    cx.translate(x + size * 0.5, y + size * 0.4 - hop(t)); cx.rotate(Math.cos(t * 13) * 0.07);
-    cx.drawImage(unicorn, -size * 0.5, -size * 0.4, size, size * 0.8);
+    for (const m of trail) { m.life += dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= 1 - 1.6 * dt; m.vy *= 1 - 1.2 * dt; }
+    trail = trail.filter((m) => m.life < m.max);
+    if ((!party || t > 3.6) && !trail.length) return;
+    const size = small ? 74 : 118, x = mix(-size, W + size * 1.6, out(clamp(t / 3.6)) * 0.35 + clamp(t / 3.6) * 0.65), y = (small ? H * 0.03 : H * 0.07) + size + Math.sin(t * 3) * size * 0.06;
+    if (t < 3.3) for (let i = 0; i < 3; i++) trail.push({ x: x - size * 0.16, y: y - size * 0.93, vx: rnd(-240, -70), vy: rnd(-40, 40), r: rnd(0.07, 0.15) * size, life: 0, max: rnd(0.9, 1.8), spark: Math.random() < 0.25 });
+    for (const m of trail) {
+      const k = m.life / m.max, r = m.r * (1 + k * 2.2);
+      if (m.spark) { const q = Math.sin(k * Math.PI) * m.r * 0.5; cx.globalAlpha = 1 - k; cx.fillStyle = "#fff6d0"; cx.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283, d = i % 2 ? q * 0.28 : q; cx.lineTo(m.x + Math.cos(a) * d, m.y + Math.sin(a) * d); } cx.fill(); }
+      else { cx.globalAlpha = 0.5 * (1 - k); cx.drawImage(blob("#ffd98a"), m.x - r, m.y - r, r * 2, r * 2); }
+    }
+    cx.globalAlpha = 1;
+    if (t > 3.6) return;
+    cx.save(); cx.translate(x, y); cx.rotate(-0.12 + Math.sin(t * 3) * 0.05); cx.scale(size / 412, size / 412);
+    cx.save(); cx.shadowColor = "#ffcf5a"; cx.shadowBlur = 40; outerPath(); const g = cx.createLinearGradient(-112, 0, 112, 0);
+    [[0, "#b8860b"], [0.25, "#ffe7a0"], [0.5, "#f2bd3f"], [0.8, "#fff1c4"], [1, "#a9770f"]].forEach((st) => g.addColorStop(...st));
+    cx.fillStyle = g; cx.fill(); cx.restore();
+    cx.lineWidth = 3; cx.strokeStyle = "#fff6d8"; outerPath(); cx.stroke();
+    cx.fillStyle = "#ffffff66"; rr(-100, -230, 12, 170, 6); cx.fill();
+    collar(); cx.fillStyle = metal(-46, 46); rr(-46, MOUTH - 74, 92, 76, [12, 12, 4, 4]); cx.fill();
     cx.restore();
   }
 
@@ -399,7 +390,7 @@ const Scene = (() => {
     if (pour) { const a = 0.34 * Math.sin(span(now - pour.t0, 0.2, pour.flow + pour.len + 0.9) * Math.PI); cx.globalAlpha = a; const b = blob(hueStep(pour.pts, 0)); cx.drawImage(b, -330, -500, 660, 660); cx.globalAlpha = 1; }
     stream(); liquid(dt); ticks(); dripping(dt); glass(); collar(); vial(); hardware(); particlesOver(); readout();
     cx.restore();
-    gallop();
+    flyby(dt);
   }
   addEventListener("resize", resize);
   resize();

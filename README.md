@@ -4,12 +4,12 @@ A daily cologne game, inspired by [Krillion](https://krillion.io). Seven prompts
 
 | Tier | Points |
 |---|---|
-| Duty Free | 10 |
-| FragTok Darling (well loved, so not as rare as it feels) | 15 |
-| Crowd Pleaser | 30 |
+| Dupe | 10 |
+| Arabian (a well-loved pick: not as rare as it feels) | 15 |
+| Designer | 30 |
 | Niche | 60 |
-| Deep Cut | 85 |
-| Unicorn | 100 |
+| Ultra Niche | 85 |
+| Bespoke | 100 |
 
 Rarity is how much of a prompt's total popularity sits above your answer. Popularity is Fragrantica's community interest score. For note prompts it is how strongly members vote that note.
 

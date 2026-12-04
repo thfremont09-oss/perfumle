@@ -1,5 +1,5 @@
 const SECONDS = 25;
-const SQUARES = { 0: "⬛", 10: "⬜", 15: "🟥", 30: "🟩", 60: "🟦", 85: "🟪", 100: "🦄" }; // matches the pour colours
+const SQUARES = { 0: "⬛", 10: "⬜", 15: "🟥", 30: "🟩", 60: "🟦", 85: "🟪", 100: "🟨" }; // matches the pour colours
 const strength = (ml) => (ml >= 700 ? "Extrait de Parfum" : ml >= 560 ? "Parfum" : ml >= 430 ? "Eau de Parfum" : ml >= 300 ? "Eau de Toilette" : ml >= 150 ? "Eau de Cologne" : "Eau Fraîche");
 const $ = (id) => document.getElementById(id);
 const main = $("main");
@@ -129,7 +129,7 @@ function ask() {
 }
 
 const obvious = (p) => p.answers[0];
-function unicorn(p) { // best known of the 100s, so it's one you might recognise
+function rarest(p) { // best known of the 100s, so it's one you might recognise
   return p.answers.find((a) => a.points === 100) || p.answers[p.answers.length - 1];
 }
 
@@ -142,7 +142,7 @@ function reveal(p, answer) {
   Scene.pour(points, total(game.res));
   const last = game.res.length === 7, rare = points === 100;
   const next = h("button.btn", { textContent: last ? "Bottle fragrance" : "Next prompt", onclick: () => (last ? bottleUp() : ask()) });
-  const banner = rare ? h("div.jackpot", { ariaHidden: "true", onanimationend: () => banner.remove() }, "Unicorn", h("span", { textContent: answer.label })) : null;
+  const banner = rare ? h("div.jackpot", { ariaHidden: "true", onanimationend: () => banner.remove() }, "Bespoke", h("small", { textContent: "One of one" }), h("span", { textContent: answer.label })) : null;
   const ml = h("span"), verdict = h("div.verdict", {}, drop(points), h("b", { textContent: TIERS[points] }), ml);
   verdict.style.setProperty("--tier", Scene.COLORS[points] || "#8d7b74");
   countUp(ml, points, (v) => `${v} ml`, 750 + points * 19, 720);
@@ -153,7 +153,7 @@ function reveal(p, answer) {
     h("p.sr", { role: "status", textContent: `${TIERS[points]}, ${points} ml` }),
     h("div.compare", {},
       h("p", {}, "Most obvious: ", h("b", { textContent: obvious(p).label })),
-      points < 100 ? h("p", {}, "Worth 100: ", h("b", { textContent: unicorn(p).label })) : h("p", { textContent: "One spritz in a million. It doesn't get rarer than that." })),
+      points < 100 ? h("p", {}, "Worth 100: ", h("b", { textContent: rarest(p).label })) : h("p", { textContent: "Made for one person. It doesn't get rarer than that." })),
     h("div.row", {}, next)), ...(banner ? [banner] : []));
   next.focus({ preventScroll: true });
 }
@@ -201,7 +201,7 @@ function results(n, res, prompts) {
       const p = E.load(prompts[i]);
       return h("li", {}, h("q", { textContent: p.text }), drop(r.points),
         h("b", { textContent: r.label || "No answer" }), h("em", { textContent: `${TIERS[r.points]}, ${r.points} ml` }),
-        r.points < 100 ? h("span.alt", { textContent: `Worth 100: ${unicorn(p).label}` }) : null);
+        r.points < 100 ? h("span.alt", { textContent: `Worth 100: ${rarest(p).label}` }) : null);
     })),
     n ? h("p.fine", { textContent: "A new bottle opens at midnight your time." }) : null));
 }
